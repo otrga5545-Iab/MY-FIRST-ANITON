@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D ASCII Flower</title>
+    <style>
+        body {
+            background-color: #050505;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: monospace;
+        }
+        pre {
+            font-size: 9px;
+            line-height: 9px;
+            letter-spacing: 2px;
+            font-weight: bold;
+            user-select: none;
+        }
+        @media (min-width: 600px) {
+            pre {
+                font-size: 14px;
+                line-height: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<pre id="flower"></pre>
+
+<script>
+    const pre = document.getElementById('flower');
+    let A = 0;
+    const chars = ".,-~:;=!*#$@";
+
+    function render() {
+        const width = 55;
+        const height = 32;
+        const zbuffer = new Array(width * height).fill(0);
+        const output = new Array(width * height).fill(' ');
+        const colors = new Array(width * height).fill('');
+
+        // رسم بتلات الوردة
+        for (let thetaDeg = 0; thetaDeg < 360; thetaDeg += 5) {
+            for (let phiDeg = 0; phiDeg < 180; phiDeg += 5) {
+                const theta = thetaDeg * Math.PI / 180;
+                const phi = phiDeg * Math.PI / 180;
+
+                const r = Math.sin(phi) * (1 + 0.35 * Math.sin(5 * theta));
+                const x = r * Math.cos(theta) * 12;
+                const y = (Math.cos(phi) * 10) - (0.35 * Math.sin(5 * theta) * Math.sin(phi) * 4);
+                const z = r * Math.sin(theta) * 12;
+
+                const xRot = x * Math.cos(A) - z * Math.sin(A);
+                const zRot = x * Math.sin(A) + z * Math.cos(A) + 25;
+
+                const ooz = 1 / zRot;
+                const xp = Math.floor(width / 2 + 24 * ooz * xRot);
+                const yp = Math.floor(height / 2 - 12 * ooz * y);
+
+                const L = Math.cos(phi) * Math.cos(theta) * Math.sin(A) - Math.cos(A) * Math.sin(phi);
+
+                if (xp >= 0 && xp < width && yp >= 0 && yp < height) {
+                    const idx = xp + yp * width;
+                    if (ooz > zbuffer[idx]) {
+                        zbuffer[idx] = ooz;
+                        const lumIdx = Math.max(0, Math.min(chars.length - 1, Math.floor((L + 1) * 5.5)));
+                        output[idx] = chars[lumIdx];
+                        // تدرج بين الوردي الفاتح والأحمر القاني
+                        colors[idx] = phiDeg < 105 ? '#ff4d94' : '#e60039';
+                    }
+                }
+            }
+        }
+
+        // رسم الساق الأخضر
+        for (let stemY = 8; stemY < 16; stemY++) {
+            const xp = Math.floor(width / 2 + Math.sin(stemY * 0.3 + A) * 1.5);
+            const yp = Math.floor(height / 2 + stemY - 2);
+            if (xp >= 0 && xp < width && yp >= 0 && yp < height) {
+                const idx = xp + yp * width;
+                output[idx] = '|';
+                colors[idx] = '#2ecc71';
+            }
+        }
+
+        // تجميع الإطار وعرضه بالألوان
+        let html = '';
+        for (let i = 0; i < height; i++) {
+            for (let j = 0; j < width; j++) {
+                const idx = j + i * width;
+                if (colors[idx]) {
+                    html += <span style="color:${colors[idx]}">${output[idx]}</span>;
+                } else {
+                    html += ' ';
+                }
+            }
+            html += '\n';
+        }
+        pre.innerHTML = html;
+        A += 0.08;
+        requestAnimationFrame(render);
+    }
+
+    render();
+</script>
+</body>
+</html>
